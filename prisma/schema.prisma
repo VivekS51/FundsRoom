@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role       Role
+  activities ActivityLog[]
+  createdAt  DateTime @default(now())
+}
+enum Role { 
+  ADMIN 
+  SALES 
+  WAREHOUSE 
+  ACCOUNTS 
+}
+
+model Customer {
+  id           String   @id @default(uuid())
+  name         String
+  mobile       String
+  email        String?
+  password     String?
+  businessName String?
+  gstNumber    String?
+  customerType CustomerType
+  address      String?
+  status       CustomerStatus @default(LEAD)
+  followUpDate DateTime?
+  notes        FollowUpNote[]
+  challans     Challan[]
+  createdAt    DateTime @default(now())
+}
+enum CustomerType { 
+  RETAIL 
+  WHOLESALE 
+  DISTRIBUTOR 
+}
+enum CustomerStatus { 
+  LEAD 
+  ACTIVE 
+  INACTIVE 
+}
+
+model FollowUpNote {
+  id         String   @id @default(uuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  note       String
+  createdAt  DateTime @default(now())
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  name          String
+  sku           String   @unique
+  category      String?
+  unitPrice     Decimal
+  currentStock  Int      @default(0)
+  minStockAlert Int      @default(0)
+  location      String?
+  movements     StockMovement[]
+  challanItems  ChallanItem[]
+  createdAt     DateTime @default(now())
+}
+
+model StockMovement {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity    Int
+  type        MovementType
+  reason      String?
+  createdById String
+  createdAt   DateTime @default(now())
+}
+enum MovementType { 
+  IN 
+  OUT 
+}
+
+model Challan {
+  id            String   @id @default(uuid())
+  challanNumber String   @unique
+  customerId    String
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items         ChallanItem[]
+  totalQuantity Int
+  status         ChallanStatus @default(DRAFT)
+  paymentStatus  PaymentStatus @default(UNPAID)
+  deliveryStatus DeliveryStatus @default(PENDING)
+  createdById   String
+  createdAt     DateTime @default(now())
+}
+enum ChallanStatus { 
+  DRAFT 
+  CONFIRMED 
+  CANCELLED 
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum DeliveryStatus {
+  PENDING
+  DISPATCHED
+  DELIVERED
+}
+
+model ChallanItem {
+  id                  String  @id @default(uuid())
+  challanId           String
+  challan             Challan @relation(fields: [challanId], references: [id], onDelete: Cascade)
+  productId           String
+  product             Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productNameSnapshot String
+  skuSnapshot         String
+  unitPriceSnapshot   Decimal
+  quantity            Int
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  action    String
+  entity    String
+  details   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}

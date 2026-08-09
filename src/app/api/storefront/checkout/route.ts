@@ -1,0 +1,86 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { requireRole, getUserFromRequest } from '@/lib/auth';
+
+export async function POST(req: NextRequest) {
+  try {
+    const authError = requireRole(req, ['CUSTOMER']);
+    if (authError) return authError;
+
+    const user = getUserFromRequest(req);
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const customerId = user.id; // For CUSTOMER roles, user.id is their customer ID
+    const { items } = await req.json();
+
+    if (!items || items.length === 0) {
+      return NextResponse.json({ error: 'Cart is empty' }, { status: 400 });
+    }
+
+    const currentYear = new Date().getFullYear();
+    const yearStart = new Date(currentYear, 0, 1);
+    const yearEnd = new Date(currentYear + 1, 0, 1);
+
+    const result = await db.$transaction(async (tx) => {
+      const lastChallan = await tx.challan.findFirst({
+        where: {
+          createdAt: { gte: yearStart, lt: yearEnd },
+        },
+        orderBy: { challanNumber: 'desc' },
+      });
+
+      let sequence = 1;
+      if (lastChallan) {
+        const parts = lastChallan.challanNumber.split('-');
+        if (parts.length === 3) {
+          sequence = parseInt(parts[2], 10) + 1;
+        }
+      }
+      const challanNumber = `CH-${currentYear}-${sequence.toString().padStart(5, '0')}`;
+
+      const productIds = items.map((i: any) => i.productId);
+      const products = await tx.product.findMany({
+        where: { id: { in: productIds } },
+      });
+
+      if (products.length !== productIds.length) {
+        throw new Error('One or more products not found');
+      }
+
+      const productMap = new Map(products.map(p => [p.id, p]));
+      let totalQuantity = 0;
+
+      const challanItemsData = items.map((item: any) => {
+        const p = productMap.get(item.productId)!;
+        totalQuantity += item.quantity;
+        return {
+          productId: p.id,
+          productNameSnapshot: p.name,
+          skuSnapshot: p.sku,
+          unitPriceSnapshot: p.unitPrice,
+          quantity: item.quantity,
+        };
+      });
+
+      const challan = await tx.challan.create({
+        data: {
+          challanNumber,
+          customerId,
+          totalQuantity,
+          createdById: user.id, // For customers, they created it themselves
+          status: 'DRAFT', // It's placed but not confirmed by warehouse
+          items: {
+            create: challanItemsData,
+          },
+        },
+        include: { items: true },
+      });
+
+      return challan;
+    });
+
+    return NextResponse.json(result, { status: 201 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

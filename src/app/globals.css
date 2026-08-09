@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #A64B2A; /* Terracotta */
+  --color-primary-hover: #8A3D20;
+  --color-secondary: #4A5D4E; /* Sage Green */
+  --color-background: #F7F5F0; /* Parchment */
+  --color-surface: #FFFFFF;
+  --color-text-main: #2C3531; /* Charcoal */
+  --color-text-muted: #6B7280;
+  --color-border: #E5E0D8; /* Warm border */
+  --font-serif: "Playfair Display", serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-text-main);
+}
+
+h1, h2, h3, h4, h5, h6, .font-serif {
+  font-family: var(--font-serif);
+}
+
+.organic-card {
+  background-color: var(--color-surface);
+  border-radius: 24px 8px 24px 8px;
+  box-shadow: 0 10px 40px rgba(44, 53, 49, 0.05);
+  border: 1px solid var(--color-border);
+}
+
+.organic-input {
+  border: 1px solid var(--color-border);
+  border-radius: 12px 4px 12px 4px;
+  background-color: #FCFBF9;
+  transition: all 0.3s ease;
+}
+
+.organic-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(166, 75, 42, 0.1);
+}
+
+.organic-button {
+  background-color: var(--color-primary);
+  color: white;
+  border-radius: 12px 4px 12px 4px;
+  transition: all 0.3s ease;
+}
+
+.organic-button:hover {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-1px);
+}
+
+.organic-button-outline {
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+  border-radius: 12px 4px 12px 4px;
+  transition: all 0.3s ease;
+  background-color: transparent;
+}
+
+.organic-button-outline:hover {
+  background-color: rgba(166, 75, 42, 0.05);
+}
+
+.table-row-organic {
+  transition: all 0.2s ease;
+}
+.table-row-organic:hover {
+  background-color: #FDFCFB;
+  transform: scale(1.002);
+}
